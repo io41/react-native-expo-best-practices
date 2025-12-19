@@ -36,7 +36,7 @@ Production-ready patterns for Expo SDK 54+ and React Native 0.81+. New Architect
 npx create-expo-app@latest my-app
 
 # Install recommended deps
-npx expo install expo-image react-native-reanimated react-native-gesture-handler nativewind zustand @tanstack/react-query react-hook-form zod
+npx expo install expo-image react-native-reanimated react-native-gesture-handler react-native-safe-area-context nativewind zustand @tanstack/react-query react-hook-form zod
 ```
 
 ## Project Structure
@@ -76,6 +76,7 @@ my-app/
   "react-native": "0.81.x",
   "react-native-reanimated": "~4.0.0",
   "react-native-gesture-handler": "~2.21.0",
+  "react-native-safe-area-context": "~5.4.0",
   "nativewind": "~4.1.0",        // v5 preview: "nativewind@preview"
   "zustand": "~5.0.0",
   "@tanstack/react-query": "~5.62.0",
@@ -179,18 +180,21 @@ export default function RootLayout() {
 
 ## Essential Patterns
 
-### Expo Router Layout
+### Expo Router Layout with SafeAreaProvider
 
 ```tsx
 // app/_layout.tsx
 import { Stack } from 'expo-router';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 export default function RootLayout() {
   return (
-    <Stack>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
-    </Stack>
+    <SafeAreaProvider>
+      <Stack>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
+      </Stack>
+    </SafeAreaProvider>
   );
 }
 ```
@@ -207,6 +211,38 @@ import { Link, router } from 'expo-router';
 router.push('/settings');
 router.replace('/login');
 router.back();
+```
+
+### Safe Area Handling
+
+**Always use `react-native-safe-area-context`** (React Native's built-in `SafeAreaView` is deprecated):
+
+```tsx
+// Basic SafeAreaView usage
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+function Screen() {
+  return (
+    <SafeAreaView style={{ flex: 1 }}>
+      {/* Content respects notches and home indicators */}
+    </SafeAreaView>
+  );
+}
+
+// Control which edges apply insets
+<SafeAreaView edges={['top', 'left', 'right']}> {/* Exclude bottom */}
+
+// Use hook for granular control
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+function FloatingButton() {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+      <Button title="Action" />
+    </View>
+  );
+}
 ```
 
 ### Zustand Store
@@ -232,6 +268,7 @@ export const useAuthStore = create(
 
 | Don't | Do Instead |
 |-------|------------|
+| Use `SafeAreaView` from react-native | Use `SafeAreaView` from `react-native-safe-area-context` |
 | Use `Image` from react-native | Use `expo-image` |
 | Use FlatList for large lists | Use `@shopify/flash-list` |
 | Use `any` types | Enable strict TypeScript |
@@ -280,6 +317,8 @@ For comprehensive patterns, see:
 
 ## Verification Checklist
 
+- [ ] SafeAreaProvider wraps app root in `_layout.tsx`
+- [ ] Using `SafeAreaView` from `react-native-safe-area-context` (NOT from `react-native`)
 - [ ] New Architecture enabled (`newArchEnabled: true`)
 - [ ] Typed routes enabled (`experiments.typedRoutes: true`)
 - [ ] TypeScript strict mode enabled
